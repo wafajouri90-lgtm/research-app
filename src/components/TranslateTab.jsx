@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { apiUrl } from '../api';
 
 export default function TranslateTab() {
   const [file, setFile] = useState(null);
@@ -18,7 +19,7 @@ export default function TranslateTab() {
     formData.append("target_language", targetLang);
     
     try {
-      const response = await fetch('http://127.0.0.1:8080/api/translate-doc', {
+      const response = await fetch(apiUrl('/api/translate-doc'), {
         method: 'POST',
         body: formData
       });

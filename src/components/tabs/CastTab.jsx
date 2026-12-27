@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { FileStack, RefreshCw } from 'lucide-react'
 import { saveAs } from 'file-saver'
 import mammoth from 'mammoth'
+import { apiUrl } from '../../api'
 
 function CastTab() {
   const [articleFile, setArticleFile] = useState(null)
@@ -18,7 +19,7 @@ function CastTab() {
       formData.append("article", articleFile)
       formData.append("template", templateFile)
 
-      const response = await fetch('http://127.0.0.1:8080/api/cast-template', {
+      const response = await fetch(apiUrl('/api/cast-template'), {
         method: 'POST',
         body: formData
       })

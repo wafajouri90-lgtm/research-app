@@ -1,5 +1,6 @@
 import { Download, CheckCircle } from 'lucide-react'
 import { saveAs } from 'file-saver'
+import { apiUrl } from '../../api'
 
 function DownloadTab({
   researchTitle, fullResearch, chartData, statsSummary,
@@ -11,7 +12,7 @@ function DownloadTab({
   // ═══════════════════════════════════════════════════════════
   const handleDownload = async () => {
     try {
-      const response = await fetch('http://127.0.0.1:8080/api/download-doc', {
+      const response = await fetch(apiUrl('/api/download-doc'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Edit3 } from 'lucide-react'
 import { saveAs } from 'file-saver'
+import { apiUrl } from '../../api'
 
 function EditTab() {
   const [editFile, setEditFile] = useState(null)
@@ -19,7 +20,7 @@ function EditTab() {
     formData.append("prompt_text", editPrompt)
 
     try {
-      const response = await fetch('http://127.0.0.1:8080/api/edit-doc', { method: 'POST', body: formData })
+      const response = await fetch(apiUrl('/api/edit-doc'), { method: 'POST', body: formData })
       if (!response.ok) { alert("Error: " + await response.text()); setIsEditing(false); return; }
       const blob = await response.blob()
       saveAs(blob, `Edited_${editFile.name}`)

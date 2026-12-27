@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { FileSearch, RefreshCw, Globe } from 'lucide-react'
+import { apiUrl } from '../../api'
 
 function ResearchTab({
   researchTitle, setResearchTitle,
@@ -24,7 +25,7 @@ function ResearchTab({
     setDescriptiveStats(null); setRegressionTable([]); setDiagnosticTests(null); setSemResults(null)
 
     try {
-      const response = await fetch('http://127.0.0.1:8080/api/generate-problem', {
+      const response = await fetch(apiUrl('/api/generate-problem'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ title: researchTitle, study_type: studyType })

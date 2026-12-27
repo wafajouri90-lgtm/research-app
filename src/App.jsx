@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import './App.css'
+import { apiUrl } from './api'
 import Sidebar from './components/Sidebar'
 import HomeTab from './components/tabs/HomeTab'
 import ResearchTab from './components/tabs/ResearchTab'
@@ -27,7 +28,7 @@ function App() {
   const [studyType, setStudyType] = useState('auto')
 
   useEffect(() => {
-    fetch('http://127.0.0.1:8080/')
+    fetch(apiUrl('/'))
       .then(res => res.json())
       .then(data => setServerMessage(data.message))
       .catch(() => setServerMessage('فشل الاتصال بالخادم.'))

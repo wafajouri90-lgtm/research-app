@@ -1,6 +1,10 @@
-import { Bot, Home, FileSearch, BarChart3, Download, Edit3, FileStack, Globe } from 'lucide-react'
+import { useState } from 'react'
+import { Bot, Home, FileSearch, BarChart3, Download, Edit3, FileStack, Globe, Settings } from 'lucide-react'
+import { getApi, setApi } from '../api'
 
 function Sidebar({ activeTab, setActiveTab, serverMessage, hasResults }) {
+  const [open, setOpen] = useState(false)
+  const [addr, setAddr] = useState(getApi())
   const tabs = [
     { id: 'home', icon: <Home size={20} />, label: 'الرئيسية' },
     { id: 'research', icon: <FileSearch size={20} />, label: 'بحث جديد' },
@@ -35,6 +39,13 @@ function Sidebar({ activeTab, setActiveTab, serverMessage, hasResults }) {
           <span className="status-dot"></span>
           <span>{serverMessage}</span>
         </div>
+        <button className="nav-item" onClick={() => setOpen(!open)}><span className="nav-icon"><Settings size={18} /></span><span className="nav-label">عنوان الخادم</span></button>
+        {open && (
+          <div style={{ padding: '8px' }}>
+            <input dir="ltr" value={addr} onChange={(e) => setAddr(e.target.value)} placeholder="http://192.168.1.10:8080" style={{ width: '100%', padding: '6px', boxSizing: 'border-box' }} />
+            <button className="nav-item" onClick={() => { setApi(addr); window.location.reload() }}>حفظ وإعادة التحميل</button>
+          </div>
+        )}
       </div>
     </aside>
   )

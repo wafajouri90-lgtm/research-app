@@ -1,0 +1,9 @@
+{
+  "appId": "com.ppu.researcher",
+  "appName": "الباحث الآلي",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "http",
+    "cleartext": true
+  }
+}
