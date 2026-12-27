@@ -1,0 +1,303 @@
+import { useState, useEffect } from 'react'
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, ScatterChart, Scatter, ZAxis, BarChart, Bar } from 'recharts'
+import { Bot, FileText, Download, BarChart2, RefreshCw, Globe, Table, FilePlus, Upload, Eye } from 'lucide-react'
+import './App.css'
+import TranslateTab from './components/TranslateTab'
+import { saveAs } from 'file-saver'
+import mammoth from 'mammoth'
+
+function App() {
+  // 1. حالات البحث
+  const [serverMessage, setServerMessage] = useState('جاري الاتصال...')
+  const [researchTitle, setResearchTitle] = useState('')
+  const [fullResearch, setFullResearch] = useState('')
+  const [chartData, setChartData] = useState([])
+  const [statsSummary, setStatsSummary] = useState('')
+  const [predictiveModel, setPredictiveModel] = useState('')
+  const [literature, setLiterature] = useState([])
+  const [isGenerating, setIsGenerating] = useState(false)
+  const [descriptiveStats, setDescriptiveStats] = useState(null)
+  const [regressionTable, setRegressionTable] = useState([])
+  const [diagnosticTests, setDiagnosticTests] = useState(null)
+  const [semResults, setSemResults] = useState(null)
+
+  // 2. حالات التعديل
+  const [editFile, setEditFile] = useState(null)
+  const [editPrompt, setEditPrompt] = useState('')
+  const [editLang, setEditLang] = useState('English')
+  const [isEditing, setIsEditing] = useState(false)
+
+  // 3. حالات صب القالب
+  const [articleFile, setArticleFile] = useState(null)
+  const [templateFile, setTemplateFile] = useState(null)
+  const [isCasting, setIsCasting] = useState(false)
+  const [previewHtml, setPreviewHtml] = useState('') 
+
+  useEffect(() => {
+    fetch('http://127.0.0.1:8080/')
+      .then(res => res.json())
+      .then(data => setServerMessage(data.message))
+      .catch(() => setServerMessage('فشل الاتصال بالخادم.'));
+  }, [])
+
+  // 🌟 دالة توليد البحث (تم إزالة النسخة المكررة وإبقاء نسخة واحدة سليمة)
+      const handleGenerate = async () => {
+    if (!researchTitle) return alert("أدخلي عنوان البحث أولاً");
+    setIsGenerating(true);
+    setFullResearch("Generating extended research paper... ⏳");
+    setChartData([]); setStatsSummary(''); setPredictiveModel(''); setLiterature([]);
+    setDescriptiveStats(null); setRegressionTable([]); setDiagnosticTests(null); setSemResults(null);
+
+    try {
+      const response = await fetch('http://127.0.0.1:8080/api/generate-problem', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title: researchTitle })
+      });
+      
+      if (!response.ok) {
+        const errorText = await response.text();
+        setFullResearch(`Server Error (${response.status}): ${errorText}`);
+        setIsGenerating(false); 
+        return;
+      }
+      
+      const data = await response.json();  // ✅ تعريف data هنا
+
+      if (data.full_research) {
+        setFullResearch(data.full_research);
+        setChartData(data.chart_data || []);
+        setStatsSummary(data.statistical_summary || '');
+        setPredictiveModel(data.predictive_model || '');
+        setLiterature(data.literature || []);
+        setDescriptiveStats(data.descriptive_stats || null);
+        setRegressionTable(data.regression_table || []);
+        setDiagnosticTests(data.diagnostic_tests || null);
+        setSemResults(data.sem_results || null);  // ✅ استخدام data هنا (بعد تعريفه)
+      } else if (data.error) {
+        setFullResearch("Error: " + data.error);
+      }
+    } catch (error) {
+      setFullResearch("Failed to connect: " + error.message);
+    }
+    setIsGenerating(false);
+  };
+
+      const handleDownload = async () => {
+    try {
+      const response = await fetch('http://127.0.0.1:8080/api/download-doc', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ 
+          sem_results: semResults,
+          title: researchTitle, full_research: fullResearch, 
+          chart_data: chartData, statistical_summary: statsSummary, 
+          predictive_model: predictiveModel, descriptive_stats: descriptiveStats, 
+          regression_table: regressionTable, diagnostic_tests: diagnosticTests 
+        })
+      });
+      
+      if (!response.ok) { 
+        alert("Download failed."); 
+        return; 
+      }
+      
+      const blob = await response.blob();
+      saveAs(blob, "Research_Paper.docx");
+      
+    } catch (error) { 
+      alert("Failed to download: " + error.message); 
+    }
+  };
+  const handleEditDoc = async (e) => {
+    e.preventDefault()
+    if (!editFile || !editPrompt) return alert("Please upload a file and provide instructions.")
+    setIsEditing(true)
+    
+    const formData = new FormData()
+    formData.append("file", editFile)
+    formData.append("language", editLang)
+    formData.append("prompt_text", editPrompt)
+    
+    try {
+      const response = await fetch('http://127.0.0.1:8080/api/edit-doc', { method: 'POST', body: formData })
+      if (!response.ok) { alert("Error: " + await response.text()); setIsEditing(false); return; }
+      const blob = await response.blob()
+      saveAs(blob, `Edited_${editFile.name}`)
+      setIsEditing(false)
+    } catch (error) {
+      alert("Failed to edit document: " + error.message)
+      setIsEditing(false)
+    }
+  }
+
+  // ✅ دالة صب القالب (كما هي في ملفك بدون تغيير)
+  const handleSmartCasting = async (e) => {
+    e.preventDefault();
+    if (!articleFile || !templateFile) return alert("الرجاء رفع المقال والقالب.");
+    setIsCasting(true);
+
+    try {
+      const arrayBuffer = await articleFile.arrayBuffer();
+      const result = await mammoth.extractRawText({ arrayBuffer });
+      let text = result.value;
+
+      text = text.replace(/\{.*?\}/g, ''); 
+      text = text.replace(/INSERT_HERE/g, '');
+
+      const formData = new FormData();
+      formData.append("article", articleFile);
+      formData.append("template", templateFile);
+
+      const response = await fetch('http://127.0.0.1:8080/api/cast-template', {
+        method: 'POST',
+        body: formData
+      });
+
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.error || "حدث خطأ في الخادم");
+      }
+
+      const blob = await response.blob();
+      saveAs(blob, "Casted_Research.docx");
+      
+    } catch (error) {
+      console.error("خطأ في الصب:", error);
+      alert("حدث خطأ: " + error.message);
+    }
+    setIsCasting(false);
+  }
+
+  const variables = chartData.length > 0 ? Object.keys(chartData[0]).filter(k => k !== 'year') : [];
+  const scatterData = chartData.map(d => ({ x: d[variables[0]], y: d[variables[1]], year: d.year }));
+
+  return (
+    <div className="app-container">
+      <div className="sidebar">
+        <div className="sidebar-logo"><Bot size={32} /><span>الباحث الآلي</span></div>
+        <div style={{ color: 'var(--text-muted)', fontSize: '14px', textAlign: 'center', marginTop: 'auto' }}>{serverMessage}</div>
+      </div>
+
+      <div className="main-content">
+        <div className="header">
+          <h1>مشروع البحث العلمي الآلي 🌍</h1>
+          <p>أدخلي عنوان البحث، وسيقوم النظام بكتابة بحث إنجليزي موسع مع 3 جداول و3 مخططات.</p>
+        </div>
+
+                       {/* --- قسم توليد البحث الآلي (فقط) --- */}
+        <div className="card">
+          <div className="input-group">
+            <input type="text" className="input-field" placeholder="Example: Impact of Inflation on Exchange Rate" value={researchTitle} onChange={e => setResearchTitle(e.target.value)} />
+            <button onClick={handleGenerate} disabled={isGenerating} className="btn btn-success">
+              {isGenerating ? <RefreshCw className="animate-spin" /> : <Globe />} {isGenerating ? 'Generating...' : 'توليد البحث'}
+            </button>
+            {fullResearch && !fullResearch.startsWith("Error") && !fullResearch.startsWith("Server Error") && !isGenerating && (
+              <button onClick={handleDownload} className="btn btn-primary"><Download size={20} /> تحميل Word</button>
+            )}
+          </div>
+        </div>
+
+        {/* الرسوم البيانية */}
+              {chartData.length > 0 && (
+          <div className="card" style={{ textAlign: 'center', padding: '20px', backgroundColor: '#f8fafc', border: '1px dashed #4f46e5' }}>
+            <h2 style={{ color: '#4f46e5' }}><BarChart2 /> Visual Analytics (Advanced 2D & 3D)</h2>
+            <p style={{ color: '#64748b', marginTop: '10px' }}>
+              تم توليد 4 رسومات بيانية متقدمة (2D و 3D و Heatmap) ودمجها داخل ملف الوورد.
+              <br />
+              يرجى الضغط على زر <strong>"تحميل Word"</strong> لمشاهدتها.
+            </p>
+          </div>
+        )}
+
+        {/* الجداول */}
+        {descriptiveStats && (
+          <div className="card">
+            <h2><Table size={20} /> Table 1: Descriptive Statistics</h2>
+            <table className="data-table">
+              <thead><tr><th>Statistic</th>{descriptiveStats.variables.map(v => <th key={v}>{v}</th>)}</tr></thead>
+              <tbody>
+                {["mean", "median", "std", "min", "max", "skewness", "kurtosis"].map(k => (
+                  <tr key={k}><td>{k}</td>{descriptiveStats[k].map((v, i) => <td key={i}>{v}</td>)}</tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        {regressionTable.length > 0 && (
+          <div className="card">
+            <h2><Table size={20} /> Table 2: Regression Coefficients</h2>
+            <table className="data-table">
+              <thead><tr><th>Variable</th><th>Coefficient</th><th>Std. Error</th><th>t-stat</th><th>p-value</th></tr></thead>
+              <tbody>
+                {regressionTable.map((r, i) => (
+                  <tr key={i}><td>{r.variable}</td><td>{r.coefficient}</td><td>{r.std_error}</td><td>{r.t_statistic}</td><td>{r.p_value}</td></tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        {diagnosticTests && (
+          <div className="card">
+            <h2><Table size={20} /> Table 3: Diagnostic Tests</h2>
+            <table className="data-table">
+              <thead><tr><th>Test</th><th>Value / p-value</th></tr></thead>
+              <tbody>
+                {Object.entries(diagnosticTests).map(([k, v]) => (
+                  <tr key={k}><td>{k.replace(/_/g, ' ')}</td><td>{v}</td></tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        {/* نص البحث */}
+        {fullResearch && (
+          <div className="card">
+            <h2><FileText color="var(--primary-color)" /> Research Draft</h2>
+            <div className="research-text" style={{ direction: 'ltr', textAlign: 'justify', fontFamily: 'Times New Roman, serif', fontSize: '16px' }}>
+              {fullResearch}
+            </div>
+          </div>
+        )}
+
+        {/* التعديل */}
+        <div className="card" style={{ border: '2px solid var(--primary-color)' }}>
+          <h2><FileText /> تعديل مقال</h2>
+          <form onSubmit={handleEditDoc} className="input-group" style={{ flexDirection: 'column' }}>
+            <input type="file" accept=".docx" onChange={(e) => setEditFile(e.target.files[0])} className="input-field" style={{ padding: '10px', marginBottom: '10px' }} />
+            <textarea placeholder="اكتبي التعديلات..." value={editPrompt} onChange={(e) => setEditPrompt(e.target.value)} className="input-field" style={{ height: '100px', marginBottom: '10px' }} />
+            <button type="submit" disabled={isEditing} className="btn btn-success">{isEditing ? 'جاري التعديل...' : 'إرسال التعديلات'}</button>
+          </form>
+        </div>
+
+        {/* الصب */}
+        <div className="card" style={{ border: '2px solid #28a745', backgroundColor: '#f0fdf4' }}>
+          <h2 style={{ color: '#28a745' }}><FilePlus /> صب المقال في القالب</h2>
+          <p style={{ color: '#666', marginBottom: '15px' }}>
+            ارفعي ملف البحث وملف القالب (الذي يحتوي على الكلمة السحرية <strong>{"{content}"}</strong> أو <strong>INSERT_HERE</strong>)، وسيقوم النظام بدمج البحث داخل القالب مع الحفاظ على شعار المجلة.
+          </p>
+
+          <form onSubmit={handleSmartCasting} className="input-group" style={{ flexDirection: 'column' }}>
+            <label style={{ fontWeight: 'bold' }}>1. ملف البحث (Word):</label>
+            <input type="file" accept=".docx" onChange={(e) => setArticleFile(e.target.files[0])} className="input-field" style={{ padding: '10px', marginBottom: '15px' }} />
+
+            <label style={{ fontWeight: 'bold' }}>2. قالب المجلة (Word):</label>
+            <input type="file" accept=".docx" onChange={(e) => setTemplateFile(e.target.files[0])} className="input-field" style={{ padding: '10px', marginBottom: '15px' }} />
+            
+            <button type="submit" disabled={isCasting} className="btn btn-success" style={{ padding: '15px', fontSize: '18px' }}>
+              {isCasting ? <RefreshCw className="animate-spin" /> : <FilePlus />} {isCasting ? 'جاري الصب...' : 'صب في القالب وتحميل'}
+            </button>
+          </form>
+        </div>
+
+        {/* الترجمة */}
+        <TranslateTab />
+      </div>
+    </div>
+  )
+}
+
+export default App
