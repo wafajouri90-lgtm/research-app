@@ -1,5 +1,4 @@
-# يبني ملف Research-AI.exe لويندوز تلقائياً على خوادم GitHub
-name: Build Windows EXE
+﻿name: Build Windows EXE
 on:
   push:
     branches: [main]
@@ -14,7 +13,7 @@ jobs:
           node-version: 22
       - run: npm install
       - run: npm run build
-      - run: npx electron-builder --win portable --publish never
+      - run: npx electron-builder --win nsis --publish never -c.nsis.oneClick=true -c.nsis.perMachine=false -c.nsis.createDesktopShortcut=always -c.nsis.createStartMenuShortcut=true
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: "false"
       - uses: actions/upload-artifact@v4
