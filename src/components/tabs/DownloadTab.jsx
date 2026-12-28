@@ -5,7 +5,7 @@ import { apiUrl } from '../../api'
 function DownloadTab({
   researchTitle, fullResearch, chartData, statsSummary,
   predictiveModel, descriptiveStats, regressionTable,
-  diagnosticTests, semResults
+  diagnosticTests, semResults, studyMeta
 }) {
   // ═══════════════════════════════════════════════════════════
   // handleDownload — نسخة طبق الأصل من App.jsx الحالي
@@ -24,7 +24,8 @@ function DownloadTab({
           predictive_model: predictiveModel,
           descriptive_stats: descriptiveStats,
           regression_table: regressionTable,
-          diagnostic_tests: diagnosticTests
+          diagnostic_tests: diagnosticTests,
+          ...(studyMeta || {})
         })
       })
 

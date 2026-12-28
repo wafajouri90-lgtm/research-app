@@ -7,7 +7,7 @@ function ResearchTab({
   studyType, setStudyType,
   setFullResearch, setChartData, setStatsSummary, setPredictiveModel,
   setLiterature, setDescriptiveStats, setRegressionTable,
-  setDiagnosticTests, setSemResults,
+  setDiagnosticTests, setSemResults, setStudyMeta,
   onNavigate
 }) {
   const [isGenerating, setIsGenerating] = useState(false)
@@ -23,6 +23,7 @@ function ResearchTab({
     setFullResearch('جاري توليد البحث... ⏳')
     setChartData([]); setStatsSummary(''); setPredictiveModel(''); setLiterature([])
     setDescriptiveStats(null); setRegressionTable([]); setDiagnosticTests(null); setSemResults(null)
+    if (setStudyMeta) setStudyMeta({})
 
     try {
       const response = await fetch(apiUrl('/api/generate-problem'), {
@@ -51,6 +52,7 @@ function ResearchTab({
         setRegressionTable(data.regression_table || [])
         setDiagnosticTests(data.diagnostic_tests || null)
         setSemResults(data.sem_results || null)
+        if (setStudyMeta) setStudyMeta({ study_type: data.study_type, data_source: data.data_source, pls_results: data.pls_results || null })
         onNavigate('results')
       } else if (data.error) {
         setError(data.error)

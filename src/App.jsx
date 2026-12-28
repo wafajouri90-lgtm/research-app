@@ -26,6 +26,7 @@ function App() {
   const [diagnosticTests, setDiagnosticTests] = useState(null)
   const [semResults, setSemResults] = useState(null)
   const [studyType, setStudyType] = useState('auto')
+  const [studyMeta, setStudyMeta] = useState({})
 
   useEffect(() => {
     fetch(apiUrl('/'))
@@ -52,6 +53,7 @@ function App() {
             setRegressionTable={setRegressionTable}
             setDiagnosticTests={setDiagnosticTests}
             setSemResults={setSemResults}
+            setStudyMeta={setStudyMeta}
             onNavigate={setActiveTab}
           />
         )
@@ -80,6 +82,7 @@ function App() {
             regressionTable={regressionTable}
             diagnosticTests={diagnosticTests}
             semResults={semResults}
+            studyMeta={studyMeta}
           />
         )
       case 'edit':
