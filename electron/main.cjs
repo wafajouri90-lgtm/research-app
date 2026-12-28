@@ -41,7 +41,7 @@ function startServer() {
   if (!dir) { log('backend folder not found'); return }
   const py = path.join(dir, 'venv', 'Scripts', 'python.exe')
   if (!fs.existsSync(py)) { log('python not found: ' + py); return }
-  server = spawn(py, ['-m', 'uvicorn', 'main:app', '--host', '0.0.0.0', '--port', String(PORT)], { cwd: dir, windowsHide: true })
+  server = spawn(py, ['-m', 'uvicorn', 'main:app', '--host', '0.0.0.0', '--port', String(PORT)], { cwd: dir, windowsHide: true, env: { ...process.env, PYTHONUTF8: '1', PYTHONIOENCODING: 'utf-8' } })
   server.stdout.on('data', (d) => log(String(d)))
   server.stderr.on('data', (d) => log(String(d)))
   server.on('error', (e) => log('spawn error: ' + e.message))
@@ -65,3 +65,4 @@ async function openWindow() {
 app.whenReady().then(openWindow)
 app.on('window-all-closed', () => { if (server) server.kill(); app.quit() })
 app.on('before-quit', () => { if (server) server.kill() })
+
